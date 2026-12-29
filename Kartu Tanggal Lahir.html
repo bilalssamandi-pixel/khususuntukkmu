@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kartu Tanggal Lahir</title>
+<meta name="claude:search" content="Aplikasi tanggal lahir berbahasa Indonesia. Pengguna mengisi tanggal, bulan, dan tahun lahir lalu melihat hari lahir, umur, zodiak, dan generasi. Ada hiasan bunga tulip dan kejutan tersembunyi.">
+<style>
+:root{--bg:#eef4ee;--card:#fff;--ink:#213a2c;--line:#b9cdbd;--btn:#a8224f;--btnink:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#122019;--card:#1b2d23;--ink:#eaf3ec;--line:#3d5a48;--btn:#f08aab;--btnink:#2b0a16;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#122019;--card:#1b2d23;--ink:#eaf3ec;--line:#3d5a48;--btn:#f08aab;--btnink:#2b0a16;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,serif}
+main{max-width:34rem;margin:auto;padding:1.25rem}
+h1{font-size:1.8rem;text-align:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;display:grid;gap:.8rem}
+label{display:grid;gap:.3rem}
+input,select,button{font:inherit;padding:.55rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+button{background:var(--btn);color:var(--btnink);cursor:pointer}
+.baris{display:flex;gap:.6rem}
+#hasil{margin-top:1.25rem;text-align:center;line-height:1.7}
+#taman{position:relative;width:100%;aspect-ratio:1}
+.tulip{position:absolute;width:7%;transform:translate(-50%,-50%);animation:mekar .5s both}
+#pesan{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--btn);font-size:clamp(1.3rem,7vw,2.3rem);font-weight:bold;line-height:1.25;padding-bottom:6%}
+@keyframes mekar{from{opacity:0;scale:.2}}
+@media(prefers-reduced-motion:reduce){.tulip{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1 aria-label="Bunga tulip">🌷🌷🌷</h1>
+<div class="panel">
+  <div class="baris">
+    <label>Tanggal<input id="tgl" type="number" min="1" max="31" placeholder="1–31"></label>
+    <label>Bulan<select id="bln"></select></label>
+    <label>Tahun<input id="thn" type="number" min="1900" placeholder="mis. 2000"></label>
+  </div>
+  <label>Warna tulip
+    <select id="warna"><option value="pink">Merah muda</option><option value="merah">Merah</option><option value="ungu">Ungu</option><option value="kuning">Kuning</option></select>
+  </label>
+  <div class="baris"><button id="lihat">Lihat hasil</button><button id="ulang">Ulangi</button></div>
+</div>
+<div id="hasil" aria-live="polite"></div>
+</main>
+<script>
+// STRUKTUR DATA: array
+const BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const HARI = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+// [nama, bulan akhir, tanggal akhir]
+const ZODIAK = [["Capricorn",1,19],["Aquarius",2,18],["Pisces",3,20],["Aries",4,19],["Taurus",5,20],["Gemini",6,20],["Cancer",7,22],["Leo",8,22],["Virgo",9,22],["Libra",10,22],["Scorpio",11,21],["Sagitarius",12,21],["Capricorn",12,31]];
+const $ = id => document.getElementById(id);
+
+// PERULANGAN: forEach
+BULAN.forEach((nama, i) => $("bln").add(new Option(nama, i + 1)));
+
+// FUNGSI MODULAR
+function tanggalValid(t, b, y) {
+  const d = new Date(y, b - 1, t);
+  return y >= 1900 && d.getDate() === t && d.getMonth() === b - 1 && d <= new Date();
+}
+function hitungUmur(t, b, y) {
+  const kini = new Date();
+  let umur = kini.getFullYear() - y;
+  if (kini.getMonth() + 1 < b || (kini.getMonth() + 1 === b && kini.getDate() < t)) umur--;
+  return umur;
+}
+function cariZodiak(t, b) {
+  let i = 0;
+  // PERULANGAN: while
+  while (b > ZODIAK[i][1] || (b === ZODIAK[i][1] && t > ZODIAK[i][2])) i++;
+  return ZODIAK[i][0];
+}
+function kategoriUmur(u) {
+  if (u < 13) return "Anak-anak";
+  else if (u < 18) return "Remaja";
+  else if (u < 60) return "Dewasa";
+  else return "Lansia";
+}
+function generasi(y) {
+  if (y >= 2013) return "Generasi Alpha";
+  else if (y >= 1997) return "Generasi Z";
+  else if (y >= 1981) return "Milenial";
+  else if (y >= 1965) return "Generasi X";
+  else return "Baby Boomer atau sebelumnya";
+}
+function warnaTulip(pilihan) {
+  switch (pilihan) {
+    case "merah": return "#d62839";
+    case "ungu": return "#8e5bd0";
+    case "kuning": return "#f2b705";
+    default: return "#f06292";
+  }
+}
+function gambarTulip(warna) {
+  return `<path d="M20 30V58M20 52Q6 50 7 35Q19 39 20 52" stroke="#3f8f56" stroke-width="3" fill="#57a96d"/><path d="M7 6L14 13L20 2L26 13L33 6Q37 32 20 32Q3 32 7 6Z" fill="${warna}"/>`;
+}
+// Titik-titik berbentuk hati (rumus parametrik)
+function titikHati(n) {
+  const titik = [];
+  // PERULANGAN: for
+  for (let i = 0; i < n; i++) {
+    const s = 2 * Math.PI * i / n;
+    titik.push({
+      x: 50 + 2.75 * 16 * Math.sin(s) ** 3,
+      y: 44 - 2.75 * (13 * Math.cos(s) - 5 * Math.cos(2*s) - 2 * Math.cos(3*s) - Math.cos(4*s))
+    });
+  }
+  return titik;
+}
+function tampilkanKejutan() {
+  const warna = warnaTulip($("warna").value);
+  let bunga = "";
+  titikHati(50).forEach((p, i) => {
+    bunga += `<svg class="tulip" viewBox="0 0 40 60" style="left:${p.x}%;top:${p.y}%;animation-delay:${i * 25}ms" aria-hidden="true">${gambarTulip(warna)}</svg>`;
+  });
+  $("hasil").innerHTML = `<div id="taman">${bunga}<div id="pesan"><span>I LOVE YOU</span><span>WARDA</span></div></div>`;
+}
+function proses() {
+  const t = Number($("tgl").value), b = Number($("bln").value), y = Number($("thn").value);
+  // PERCABANGAN
+  if (!tanggalValid(t, b, y)) {
+    $("hasil").textContent = "Tanggal belum benar. Isi tanggal yang ada di kalender, mulai tahun 1900, dan tidak melewati hari ini.";
+  } else if (t === 24 && b === 3 && y === 2009) {
+    tampilkanKejutan();
+  } else {
+    const umur = hitungUmur(t, b, y);
+    const data = [
+      `Kamu lahir hari ${HARI[new Date(y, b - 1, t).getDay()]}, ${t} ${BULAN[b - 1]} ${y}`,
+      `Umur: ${umur} tahun (${kategoriUmur(umur)})`,
+      `Zodiak: ${cariZodiak(t, b)}`,
+      generasi(y)
+    ];
+    $("hasil").innerHTML = data.join("<br>");
+  }
+  $("hasil").scrollIntoView({behavior: "smooth"});
+}
+
+// INTERAKSI
+$("lihat").onclick = proses;
+$("warna").onchange = () => { if ($("taman")) tampilkanKejutan(); };
+$("ulang").onclick = () => {
+  $("tgl").value = $("thn").value = "";
+  $("bln").selectedIndex = 0;
+  $("hasil").textContent = "";
+};
+</script>
+</body>
+</html>
